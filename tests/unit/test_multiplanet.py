@@ -6,6 +6,7 @@ marking, and helper utilities.
 """
 
 import os
+import shutil
 import tempfile
 import multiprocessing as mp
 import pytest
@@ -298,16 +299,21 @@ class TestReCreateCP:
             f.write("THE END\n")
             checkpoint_file = f.name
 
-        # Create a dummy folder file to be removed
-        folder_file = tempfile.mktemp()
-        with open(folder_file, 'w') as f:
+        # The destination folder that force deletes: a directory, as in real
+        # runs, holding one simulation's output
+        sDestFolder = tempfile.mkdtemp()
+        os.makedirs(os.path.join(sDestFolder, "sim_001"))
+        with open(os.path.join(sDestFolder, "sim_001", "dummy.txt"), 'w') as f:
             f.write("dummy")
 
         try:
             sims = ["sim_001", "sim_002"]
 
             # Call with force=True
-            multiplanet.ReCreateCP(checkpoint_file, "vspace.in", False, sims, folder_file, True)
+            multiplanet.ReCreateCP(checkpoint_file, "vspace.in", False, sims, sDestFolder, True)
+
+            # Verify the destination folder was deleted
+            assert not os.path.exists(sDestFolder)
 
             # Verify checkpoint was recreated (all sims reset to -1)
             with open(checkpoint_file, 'r') as f:
@@ -319,8 +325,8 @@ class TestReCreateCP:
         finally:
             if os.path.exists(checkpoint_file):
                 os.unlink(checkpoint_file)
-            if os.path.exists(folder_file):
-                os.unlink(folder_file)
+            if os.path.exists(sDestFolder):
+                shutil.rmtree(sDestFolder)
 
 
 class TestArguments:
@@ -337,6 +343,7 @@ class TestArguments:
             with mock.patch('sys.argv', ['multiplanet', vspace_file]):
                 with mock.patch('subprocess.getoutput', return_value="vplanet help"):
                     with mock.patch('multiplanet.multiplanet.parallel_run_planet') as mock_run:
+                        mock_run.return_value = 0
                         multiplanet.Arguments()
 
                         # Verify parallel_run_planet was called
@@ -357,6 +364,7 @@ class TestArguments:
             with mock.patch('sys.argv', ['multiplanet', vspace_file, '-c', '4']):
                 with mock.patch('subprocess.getoutput', return_value="vplanet help"):
                     with mock.patch('multiplanet.multiplanet.parallel_run_planet') as mock_run:
+                        mock_run.return_value = 0
                         multiplanet.Arguments()
 
                         call_args = mock_run.call_args[0]
@@ -374,6 +382,7 @@ class TestArguments:
             with mock.patch('sys.argv', ['multiplanet', vspace_file, '-bp']):
                 with mock.patch('subprocess.getoutput', return_value="vplanet help"):
                     with mock.patch('multiplanet.multiplanet.parallel_run_planet') as mock_run:
+                        mock_run.return_value = 0
                         multiplanet.Arguments()
 
                         # bigplanet is the 5th argument (index 4)
@@ -392,6 +401,7 @@ class TestArguments:
             with mock.patch('sys.argv', ['multiplanet', vspace_file, '-f']):
                 with mock.patch('subprocess.getoutput', return_value="vplanet help"):
                     with mock.patch('multiplanet.multiplanet.parallel_run_planet') as mock_run:
+                        mock_run.return_value = 0
                         multiplanet.Arguments()
 
                         # force is the 6th argument (index 5)
@@ -410,6 +420,7 @@ class TestArguments:
             with mock.patch('sys.argv', ['multiplanet', vspace_file, '-q']):
                 with mock.patch('subprocess.getoutput', return_value="vplanet help"):
                     with mock.patch('multiplanet.multiplanet.parallel_run_planet') as mock_run:
+                        mock_run.return_value = 0
                         multiplanet.Arguments()
 
                         call_args = mock_run.call_args[0]
@@ -429,6 +440,7 @@ class TestArguments:
             with mock.patch('sys.argv', ['multiplanet', vspace_file, '-v']):
                 with mock.patch('subprocess.getoutput', return_value="vplanet help"):
                     with mock.patch('multiplanet.multiplanet.parallel_run_planet') as mock_run:
+                        mock_run.return_value = 0
                         multiplanet.Arguments()
 
                         call_args = mock_run.call_args[0]
@@ -448,7 +460,7 @@ class TestArguments:
             # Test successful vplanet check
             with mock.patch('sys.argv', ['multiplanet', vspace_file]):
                 with mock.patch('subprocess.getoutput', return_value="vplanet help"):
-                    with mock.patch('multiplanet.multiplanet.parallel_run_planet'):
+                    with mock.patch('multiplanet.multiplanet.parallel_run_planet', return_value=0):
                         # Should not raise exception
                         multiplanet.Arguments()
 
