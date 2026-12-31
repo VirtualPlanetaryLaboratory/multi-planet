@@ -2,6 +2,8 @@ import argparse
 import os
 import sys
 
+from .multiplanet import _split_checkpoint_line
+
 
 def mpstatus(input_file):
 
@@ -23,8 +25,10 @@ def mpstatus(input_file):
         raise Exception("Multi-Planet must be running prior to using mpstatus")
     else:
         with open(checkpoint_file, "r") as cp:
-            content = [line.strip().split() for line in cp.readlines()]
-            for number, line in enumerate(content):
+            for raw_line in cp:
+                line = _split_checkpoint_line(raw_line)
+                if len(line) < 2:
+                    continue
                 status = line[1]
 
                 if status == "1":
