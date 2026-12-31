@@ -15,6 +15,15 @@ from bigplanet.process import DictToBP, GatherData
 # --------------------------------------------------------------------
 
 
+def _split_checkpoint_line(line):
+    """Keep spaces in the folder path and split off only the final status."""
+    line = line.strip()
+    # A header can also end in a status-like number (e.g. a count of 1).
+    if line.startswith(("Vspace File:", "Total Number of Simulations:")):
+        return [line]
+    return line.rsplit(None, 1)
+
+
 def fnGetNextSimulation(sCheckpointFile, lockFile):
     """
     Find and mark the next simulation to process from checkpoint file.
@@ -38,7 +47,7 @@ def fnGetNextSimulation(sCheckpointFile, lockFile):
         listData = []
         with open(sCheckpointFile, "r") as f:
             for sLine in f:
-                listData.append(sLine.strip().split())
+                listData.append(_split_checkpoint_line(sLine))
 
         sFolder = ""
         for listLine in listData:
@@ -80,7 +89,7 @@ def fnMarkSimulationComplete(sCheckpointFile, sFolder, lockFile):
         listData = []
         with open(sCheckpointFile, "r") as f:
             for sLine in f:
-                listData.append(sLine.strip().split())
+                listData.append(_split_checkpoint_line(sLine))
 
         for listLine in listData:
             if len(listLine) > 1 and listLine[0] == sFolder:
@@ -115,7 +124,7 @@ def fnMarkSimulationFailed(sCheckpointFile, sFolder, lockFile):
         listData = []
         with open(sCheckpointFile, "r") as f:
             for sLine in f:
-                listData.append(sLine.strip().split())
+                listData.append(_split_checkpoint_line(sLine))
 
         for listLine in listData:
             if len(listLine) > 1 and listLine[0] == sFolder:
@@ -141,7 +150,7 @@ def fiCountIncompleteSimulations(sCheckpointFile):
     iIncomplete = 0
     with open(sCheckpointFile, "r") as f:
         for sLine in f:
-            listLine = sLine.strip().split()
+            listLine = _split_checkpoint_line(sLine)
             if len(listLine) > 1 and listLine[1] in ("0", "-1"):
                 iIncomplete += 1
     return iIncomplete
@@ -152,7 +161,7 @@ def fiCountTotalSimulations(sCheckpointFile):
     iTotal = 0
     with open(sCheckpointFile, "r") as f:
         for sLine in f:
-            listLine = sLine.strip().split()
+            listLine = _split_checkpoint_line(sLine)
             if len(listLine) > 1 and listLine[1] in ("0", "1", "-1"):
                 iTotal += 1
     return iTotal
@@ -169,7 +178,7 @@ def fnRequeueOrphanedSimulations(sCheckpointFile, lockFile):
         listData = []
         with open(sCheckpointFile, "r") as f:
             for sLine in f:
-                listData.append(sLine.strip().split())
+                listData.append(_split_checkpoint_line(sLine))
 
         for listLine in listData:
             if len(listLine) > 1 and listLine[1] == "0":
@@ -325,7 +334,7 @@ def ReCreateCP(checkpoint_file, input_file, verbose, sims, folder_name, force):
     datalist = []
     with open(checkpoint_file, "r") as re:
         for newline in re:
-            datalist.append(newline.strip().split())
+            datalist.append(_split_checkpoint_line(newline))
 
         for l in datalist:
             if len(l) > 1 and l[1] == "0":
