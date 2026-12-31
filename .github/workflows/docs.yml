@@ -3,6 +3,14 @@ name: docs
 on:
   push:
     branches: [main]
+  # A docs build that runs only AFTER a merge reports its breakage to the
+  # one person who can no longer prevent it: this environment had been
+  # failing on main since 2026-12-30 and no pull request could have said
+  # so. The publish step below is already guarded on
+  # github.event_name == 'push', so a pull request builds the docs
+  # without deploying them.
+  pull_request:
+    branches: [main]
 
 jobs:
   tests:
