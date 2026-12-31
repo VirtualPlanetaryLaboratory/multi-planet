@@ -2,10 +2,21 @@ name: vplanet
 channels:
   - defaults
 dependencies:
+  # Pin the interpreter. With none, conda resolved whatever Python the
+  # runner offered newest -- 3.15 by 2026-12-30 -- and h5py publishes no
+  # wheel for it, so pip fell back to building h5py from source and the
+  # docs build died for want of libhdf5.so, in a step whose own name
+  # ("Set up Python") said nothing about either docs or HDF5.
+  - python=3.12
   - numpy>=1.19.2
   - pip>=20.3.3
   - scipy>=1.5.2
   - setuptools>=51.3.3
+  # h5py is built against the HDF5 C library, which conda installs with
+  # it and pip cannot. Taking it from conda rather than from pip below
+  # keeps the environment solvable whenever a wheel is missing, not only
+  # for the interpreter pinned above.
+  - h5py>=3.1
   - pip:
      - matplotlib>=3.3.3
      - nose>=1.3.7
@@ -19,5 +30,4 @@ dependencies:
      - sphinxcontrib-bibtex>=2.2.0
      - coverage>=5.5
      - argparse>=1.4
-     - h5py>=3.1
      - sphinx_rtd_theme>=1.0.0
